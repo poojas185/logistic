@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExpiraLink AI — Smart Redistribution Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+:root {
+  --bg: #050810;
+  --bg2: #080d1a;
+  --panel: #0c1428;
+  --panel2: #101a30;
+  --border: rgba(99,179,255,0.12);
+  --border2: rgba(99,179,255,0.22);
+  --accent: #00d4ff;
+  --accent2: #7c3aed;
+  --accent3: #10b981;
+  --accent4: #f59e0b;
+  --danger: #ef4444;
+  --warn: #f97316;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --glow: 0 0 30px rgba(0,212,255,0.15);
+  --font: 'Space Grotesk', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+ 
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); overflow-x:hidden; }
+ 
+/* ── SCANLINE OVERLAY ── */
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:999;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,212,255,0.015) 2px, rgba(0,212,255,0.015) 4px);
+}
+ 
+/* ── SIDEBAR ── */
+.sidebar {
+  position:fixed; left:0; top:0; bottom:0; width:220px;
+  background: var(--bg2); border-right: 1px solid var(--border);
+  display:flex; flex-direction:column; z-index:100; transition:0.3s;
+}
+.logo {
+  padding:24px 20px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-text { font-size:20px; font-weight:700; letter-spacing:-0.5px; }
+.logo-text span { color: var(--accent); }
+.logo-tag { font-size:10px; color:var(--muted); font-family:var(--mono); margin-top:2px; letter-spacing:2px; }
+ 
+.nav { flex:1; padding:16px 12px; display:flex; flex-direction:column; gap:4px; }
+.nav-item {
+  display:flex; align-items:center; gap:10px; padding:10px 12px;
+  border-radius:8px; cursor:pointer; font-size:13.5px; font-weight:500;
+  color:var(--muted); transition:all 0.2s; border:1px solid transparent;
+  position:relative;
+}
+.nav-item:hover { color:var(--text); background:rgba(99,179,255,0.06); }
+.nav-item.active {
+  color:var(--accent); background:rgba(0,212,255,0.08);
+  border-color:rgba(0,212,255,0.2);
+}
+.nav-item.active::before {
+  content:''; position:absolute; left:0; top:20%; bottom:20%;
+  width:3px; background:var(--accent); border-radius:0 3px 3px 0;
+}
+.nav-icon { font-size:16px; width:18px; text-align:center; }
+.nav-badge {
+  margin-left:auto; background:var(--danger); color:#fff; font-size:10px;
+  padding:1px 6px; border-radius:20px; font-family:var(--mono);
+}
+ 
+.sidebar-footer {
+  padding:16px; border-top:1px solid var(--border);
+}
+.user-pill {
+  display:flex; align-items:center; gap:10px; padding:10px;
+  background:var(--panel); border-radius:10px; border:1px solid var(--border);
+}
+.avatar {
+  width:32px; height:32px; border-radius:50%;
+  background:linear-gradient(135deg,var(--accent2),var(--accent));
+  display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:700;
+}
+.user-info { flex:1; }
+.user-name { font-size:13px; font-weight:600; }
+.user-role { font-size:11px; color:var(--muted); font-family:var(--mono); }
+ 
+/* ── MAIN ── */
+.main { margin-left:220px; min-height:100vh; }
+ 
+/* ── TOPBAR ── */
+.topbar {
+  position:sticky; top:0; z-index:90;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 28px; background:rgba(5,8,16,0.85);
+  backdrop-filter:blur(20px); border-bottom:1px solid var(--border);
+}
+.page-title { font-size:20px; font-weight:600; }
+.page-sub { font-size:12px; color:var(--muted); font-family:var(--mono); margin-top:2px; }
+.topbar-right { display:flex; align-items:center; gap:12px; }
+.alert-bell {
+  position:relative; width:36px; height:36px; border-radius:8px;
+  background:var(--panel); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+  font-size:16px; transition:0.2s;
+}
+.alert-bell:hover { border-color:var(--border2); }
+.bell-dot {
+  position:absolute; top:6px; right:6px; width:7px; height:7px;
+  background:var(--danger); border-radius:50%; border:1.5px solid var(--bg);
+  animation:pulse-dot 2s infinite;
+}
+@keyframes pulse-dot { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.4);opacity:0.8} }
+ 
+.status-pill {
+  display:flex; align-items:center; gap:6px; padding:7px 14px;
+  background:var(--panel); border:1px solid var(--border); border-radius:20px;
+  font-size:12px; font-family:var(--mono);
+}
+.status-dot { width:7px; height:7px; border-radius:50%; background:var(--accent3); animation:pulse-dot 2s infinite; }
+ 
+/* ── PAGE CONTENT ── */
+.page { display:none; padding:28px; animation:fadeIn 0.3s ease; }
+.page.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+ 
+/* ── KPI GRID ── */
+.kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+.kpi-card {
+  background:var(--panel); border:1px solid var(--border); border-radius:14px;
+  padding:20px; position:relative; overflow:hidden; cursor:default;
+  transition:all 0.3s;
+}
+.kpi-card:hover { border-color:var(--border2); transform:translateY(-2px); box-shadow:var(--glow); }
+.kpi-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+}
+.kpi-card.cyan::before { background:linear-gradient(90deg,transparent,var(--accent)); }
+.kpi-card.purple::before { background:linear-gradient(90deg,transparent,var(--accent2)); }
+.kpi-card.green::before { background:linear-gradient(90deg,transparent,var(--accent3)); }
+.kpi-card.amber::before { background:linear-gradient(90deg,transparent,var(--accent4)); }
+.kpi-label { font-size:11px; color:var(--muted); font-family:var(--mono); letter-spacing:1px; text-transform:uppercase; margin-bottom:10px; }
+.kpi-value { font-size:32px; font-weight:700; letter-spacing:-1px; line-height:1; margin-bottom:6px; }
+.kpi-card.cyan .kpi-value { color:var(--accent); }
+.kpi-card.purple .kpi-value { color:#a78bfa; }
+.kpi-card.green .kpi-value { color:var(--accent3); }
+.kpi-card.amber .kpi-value { color:var(--accent4); }
+.kpi-delta { font-size:12px; color:var(--accent3); font-family:var(--mono); }
+.kpi-delta.neg { color:var(--danger); }
+.kpi-bg-icon {
+  position:absolute; right:16px; bottom:12px; font-size:42px; opacity:0.06;
+}
+ 
+/* ── GRID LAYOUTS ── */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid-3 { display:grid; grid-template-columns:2fr 1fr; gap:16px; }
+.grid-65-35 { display:grid; grid-template-columns:1.8fr 1fr; gap:16px; }
+ 
+/* ── PANEL ── */
+.panel {
+  background:var(--panel); border:1px solid var(--border); border-radius:14px;
+  padding:20px; margin-bottom:16px;
+}
+.panel-header {
+  display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;
+}
+.panel-title { font-size:14px; font-weight:600; display:flex; align-items:center; gap:8px; }
+.panel-title .dot { width:7px; height:7px; border-radius:50%; }
+.dot-cyan { background:var(--accent); box-shadow:0 0 8px var(--accent); }
+.dot-purple { background:var(--accent2); box-shadow:0 0 8px var(--accent2); }
+.dot-green { background:var(--accent3); box-shadow:0 0 8px var(--accent3); }
+.dot-amber { background:var(--accent4); box-shadow:0 0 8px var(--accent4); }
+.dot-red { background:var(--danger); box-shadow:0 0 8px var(--danger); }
+ 
+.panel-action {
+  font-size:12px; color:var(--accent); cursor:pointer; font-family:var(--mono);
+  padding:5px 12px; border:1px solid rgba(0,212,255,0.25); border-radius:6px;
+  transition:0.2s;
+}
+.panel-action:hover { background:rgba(0,212,255,0.08); }
+ 
+/* ── CHART CANVAS ── */
+.chart-wrap { position:relative; }
+ 
+/* ── INVENTORY TABLE ── */
+.inv-table { width:100%; border-collapse:collapse; font-size:13px; }
+.inv-table th {
+  text-align:left; padding:10px 12px; font-size:11px; font-weight:500;
+  color:var(--muted); text-transform:uppercase; letter-spacing:0.8px;
+  border-bottom:1px solid var(--border); font-family:var(--mono);
+}
+.inv-table td { padding:11px 12px; border-bottom:1px solid rgba(99,179,255,0.05); }
+.inv-table tr:hover td { background:rgba(99,179,255,0.03); }
+.badge {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 10px; border-radius:20px; font-size:11px; font-family:var(--mono); font-weight:500;
+}
+.badge-red { background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3); }
+.badge-amber { background:rgba(249,115,22,0.15); color:#fdba74; border:1px solid rgba(249,115,22,0.3); }
+.badge-green { background:rgba(16,185,129,0.15); color:#6ee7b7; border:1px solid rgba(16,185,129,0.3); }
+.badge-cyan { background:rgba(0,212,255,0.1); color:var(--accent); border:1px solid rgba(0,212,255,0.25); }
+.badge-purple { background:rgba(124,58,237,0.15); color:#c4b5fd; border:1px solid rgba(124,58,237,0.3); }
+ 
+/* ── RISK BAR ── */
+.risk-bar { height:5px; background:rgba(255,255,255,0.08); border-radius:10px; overflow:hidden; width:80px; }
+.risk-fill { height:100%; border-radius:10px; }
+ 
+/* ── REDISTRIBUTION CARDS ── */
+.redisc { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.redist-card {
+  background:var(--panel2); border:1px solid var(--border); border-radius:12px;
+  padding:16px; cursor:pointer; transition:all 0.25s; position:relative; overflow:hidden;
+}
+.redist-card:hover { border-color:var(--border2); transform:translateY(-2px); }
+.redist-card.urgent { border-color:rgba(239,68,68,0.35); }
+.redist-card.urgent::before { content:'URGENT'; position:absolute; top:10px; right:10px; font-size:9px; font-family:var(--mono); color:var(--danger); letter-spacing:1.5px; background:rgba(239,68,68,0.12); padding:2px 8px; border-radius:4px; }
+.r-route { display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:13px; font-weight:600; }
+.r-arrow { color:var(--accent); font-size:18px; }
+.r-product { font-size:11px; color:var(--muted); font-family:var(--mono); margin-bottom:8px; }
+.r-meta { display:flex; gap:12px; flex-wrap:wrap; }
+.r-tag { font-size:11px; color:var(--muted); }
+.r-tag b { color:var(--text); font-weight:500; }
+.priority-ring {
+  width:44px; height:44px; border-radius:50%; border:2.5px solid;
+  display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:700; font-family:var(--mono); flex-shrink:0;
+}
+ 
+/* ── AI INSIGHTS ── */
+.insight-list { display:flex; flex-direction:column; gap:10px; }
+.insight-item {
+  display:flex; gap:12px; padding:12px; background:var(--panel2);
+  border-radius:10px; border:1px solid var(--border); align-items:flex-start;
+}
+.insight-icon { font-size:20px; flex-shrink:0; }
+.insight-text { font-size:12.5px; color:var(--muted); line-height:1.6; }
+.insight-text b { color:var(--text); font-weight:600; }
+ 
+/* ── CHATBOT ── */
+.chat-container { display:flex; flex-direction:column; height:500px; }
+.chat-messages { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:12px; padding-bottom:12px; }
+.chat-messages::-webkit-scrollbar { width:4px; }
+.chat-messages::-webkit-scrollbar-track { background:transparent; }
+.chat-messages::-webkit-scrollbar-thumb { background:var(--border2); border-radius:4px; }
+.msg { display:flex; gap:10px; align-items:flex-start; }
+.msg.user { flex-direction:row-reverse; }
+.msg-bubble {
+  max-width:75%; padding:10px 14px; border-radius:12px; font-size:13px; line-height:1.6;
+}
+.msg.bot .msg-bubble { background:var(--panel2); border:1px solid var(--border); border-radius:4px 12px 12px 12px; }
+.msg.user .msg-bubble { background:rgba(0,212,255,0.12); border:1px solid rgba(0,212,255,0.25); color:var(--text); border-radius:12px 4px 12px 12px; }
+.msg-avatar { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+.bot-av { background:linear-gradient(135deg,#0ea5e9,var(--accent)); }
+.user-av { background:linear-gradient(135deg,var(--accent2),#7c3aed); }
+.chat-input-row {
+  display:flex; gap:10px; padding-top:14px;
+  border-top:1px solid var(--border);
+}
+.chat-input {
+  flex:1; background:var(--panel2); border:1px solid var(--border); border-radius:10px;
+  padding:10px 14px; color:var(--text); font-family:var(--font); font-size:13px;
+  outline:none; transition:0.2s;
+}
+.chat-input:focus { border-color:rgba(0,212,255,0.35); }
+.chat-send {
+  padding:10px 18px; background:rgba(0,212,255,0.12); border:1px solid rgba(0,212,255,0.3);
+  border-radius:10px; color:var(--accent); cursor:pointer; font-size:14px; transition:0.2s;
+}
+.chat-send:hover { background:rgba(0,212,255,0.2); }
+.chip-row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.chip {
+  font-size:11.5px; padding:6px 12px; background:var(--panel2); border:1px solid var(--border);
+  border-radius:20px; cursor:pointer; color:var(--muted); transition:0.2s; font-family:var(--mono);
+}
+.chip:hover { border-color:rgba(0,212,255,0.3); color:var(--accent); }
+ 
+/* ── MAP ── */
+#map { height:400px; border-radius:12px; }
+.leaflet-container { background:#0a0f1e !important; }
+ 
+/* ── SUSTAINABILITY ── */
+.sustain-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px; }
+.sustain-card {
+  background:var(--panel2); border:1px solid var(--border); border-radius:12px;
+  padding:18px; text-align:center;
+}
+.sustain-icon { font-size:28px; margin-bottom:8px; }
+.sustain-value { font-size:26px; font-weight:700; color:var(--accent3); letter-spacing:-0.5px; }
+.sustain-label { font-size:11px; color:var(--muted); margin-top:4px; font-family:var(--mono); }
+.sustain-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+ 
+/* ── NOTIFICATION ITEM ── */
+.notif-list { display:flex; flex-direction:column; gap:10px; }
+.notif-item {
+  display:flex; gap:14px; padding:14px; background:var(--panel2);
+  border-radius:10px; border:1px solid var(--border); cursor:pointer; transition:0.2s;
+}
+.notif-item:hover { border-color:var(--border2); }
+.notif-item.unread { border-left:3px solid var(--accent); }
+.notif-item.urgent { border-left:3px solid var(--danger); }
+.notif-type { font-size:20px; flex-shrink:0; }
+.notif-content { flex:1; }
+.notif-title { font-size:13px; font-weight:600; margin-bottom:4px; }
+.notif-desc { font-size:12px; color:var(--muted); line-height:1.5; }
+.notif-time { font-size:11px; color:var(--muted); font-family:var(--mono); white-space:nowrap; }
+ 
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--panel2); border-radius:4px; }
+ 
+/* ── SEARCH BAR ── */
+.search-row { display:flex; gap:10px; margin-bottom:18px; }
+.search-box {
+  flex:1; background:var(--panel2); border:1px solid var(--border); border-radius:10px;
+  padding:9px 14px; color:var(--text); font-family:var(--font); font-size:13px; outline:none;
+}
+.search-box:focus { border-color:rgba(0,212,255,0.3); }
+.filter-btn {
+  padding:9px 16px; background:var(--panel2); border:1px solid var(--border); border-radius:10px;
+  color:var(--muted); cursor:pointer; font-size:13px; transition:0.2s;
+}
+.filter-btn:hover { border-color:var(--border2); color:var(--text); }
+ 
+/* ── SCORE METER ── */
+.score-meter { display:flex; align-items:center; gap:10px; padding:12px; background:var(--panel2); border-radius:10px; border:1px solid var(--border); }
+.score-circle {
+  width:56px; height:56px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:15px; font-weight:700; font-family:var(--mono);
+  border:3px solid;
+}
+.score-info { flex:1; }
+.score-name { font-size:13px; font-weight:600; margin-bottom:3px; }
+.score-desc { font-size:11.5px; color:var(--muted); }
+ 
+/* ── TOAST ── */
+.toast-container { position:fixed; top:80px; right:24px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+.toast {
+  background:var(--panel2); border:1px solid var(--border2); border-radius:12px;
+  padding:14px 18px; display:flex; align-items:flex-start; gap:12px;
+  min-width:280px; animation:slideIn 0.3s ease; box-shadow:0 8px 32px rgba(0,0,0,0.5);
+}
+.toast.danger { border-color:rgba(239,68,68,0.4); }
+.toast.success { border-color:rgba(16,185,129,0.4); }
+.toast-icon { font-size:18px; }
+.toast-msg { font-size:13px; flex:1; }
+.toast-title { font-weight:600; margin-bottom:2px; }
+.toast-sub { color:var(--muted); font-size:12px; }
+@keyframes slideIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+ 
+/* ── LANDING ── */
+.landing { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:40px; text-align:center; position:relative; }
+.landing-bg { position:fixed; inset:0; background:radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0,212,255,0.06) 0%, transparent 70%), radial-gradient(ellipse 60% 50% at 80% 80%, rgba(124,58,237,0.06) 0%, transparent 60%); pointer-events:none; }
+.landing-logo { font-size:56px; font-weight:700; letter-spacing:-2px; margin-bottom:8px; }
+.landing-logo span { color:var(--accent); }
+.landing-tagline { font-size:16px; color:var(--muted); margin-bottom:48px; max-width:500px; line-height:1.7; }
+.login-card {
+  background:var(--panel); border:1px solid var(--border); border-radius:20px;
+  padding:36px; width:100%; max-width:420px;
+}
+.input-group { margin-bottom:16px; }
+.input-label { font-size:12px; color:var(--muted); font-family:var(--mono); margin-bottom:6px; display:block; }
+.inp {
+  width:100%; background:var(--panel2); border:1px solid var(--border); border-radius:10px;
+  padding:11px 16px; color:var(--text); font-family:var(--font); font-size:14px; outline:none; transition:0.2s;
+}
+.inp:focus { border-color:rgba(0,212,255,0.4); box-shadow:0 0 0 3px rgba(0,212,255,0.06); }
+.btn-primary {
+  width:100%; padding:13px; background:linear-gradient(135deg,rgba(0,212,255,0.2),rgba(124,58,237,0.2));
+  border:1px solid rgba(0,212,255,0.4); border-radius:10px; color:var(--accent);
+  font-size:15px; font-weight:600; cursor:pointer; transition:all 0.25s; font-family:var(--font);
+}
+.btn-primary:hover { background:linear-gradient(135deg,rgba(0,212,255,0.3),rgba(124,58,237,0.3)); transform:translateY(-1px); box-shadow:var(--glow); }
+.role-chips { display:flex; gap:8px; margin-bottom:20px; }
+.role-chip {
+  flex:1; padding:8px; text-align:center; border:1px solid var(--border); border-radius:8px;
+  cursor:pointer; font-size:12px; transition:0.2s; font-family:var(--mono); color:var(--muted);
+}
+.role-chip.sel { border-color:rgba(0,212,255,0.4); color:var(--accent); background:rgba(0,212,255,0.08); }
+.hero-stats { display:flex; gap:48px; margin-bottom:40px; }
+.hero-stat-val { font-size:28px; font-weight:700; color:var(--accent); }
+.hero-stat-label { font-size:11px; color:var(--muted); font-family:var(--mono); }
+ 
+/* ── TYPING INDICATOR ── */
+.typing { display:flex; gap:4px; padding:10px 14px; align-items:center; }
+.typing span { width:7px; height:7px; border-radius:50%; background:var(--muted); animation:bounce 1.4s infinite; }
+.typing span:nth-child(2) { animation-delay:0.2s; }
+.typing span:nth-child(3) { animation-delay:0.4s; }
+@keyframes bounce { 0%,80%,100%{transform:scale(0.6);opacity:0.5} 40%{transform:scale(1);opacity:1} }
+ 
+/* ── COUNTER ANIMATION ── */
+.counting { animation: count-up 1.5s ease; }
+ 
+/* ── RESPONSIVE ── */
+@media(max-width:900px) {
+  .sidebar { width:60px; }
+  .sidebar .nav-item span, .sidebar .logo-text, .sidebar .logo-tag, .sidebar .user-info, .sidebar .user-role { display:none; }
+  .main { margin-left:60px; }
+  .kpi-grid { grid-template-columns:1fr 1fr; }
+}
+</style>
+</head>
+<body>
+ 
+<!-- LANDING PAGE -->
+<div id="landing-screen">
+<div class="landing-bg"></div>
+<div class="landing">
+  <div class="landing-logo">Expira<span>Link</span> <span style="color:#a78bfa">AI</span></div>
+  <p class="landing-tagline">Intelligent redistribution of near-expiry food &amp; medicines to regions facing shortages — powered by predictive AI.</p>
+  <div class="hero-stats">
+    <div style="text-align:center">
+      <div class="hero-stat-val" id="hs1">0</div>
+      <div class="hero-stat-label">TONNES SAVED</div>
+    </div>
+    <div style="text-align:center">
+      <div class="hero-stat-val" id="hs2">0</div>
+      <div class="hero-stat-label">HOSPITALS SERVED</div>
+    </div>
+    <div style="text-align:center">
+      <div class="hero-stat-val" id="hs3">0%</div>
+      <div class="hero-stat-label">WASTE REDUCTION</div>
+    </div>
+  </div>
+  <div class="login-card">
+    <div style="font-size:15px;font-weight:600;margin-bottom:18px;">Sign in to ExpiraLink AI</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Select your role</div>
+    <div class="role-chips">
+      <div class="role-chip sel" onclick="selectRole(this,'Admin')">🛡 Admin</div>
+      <div class="role-chip" onclick="selectRole(this,'Warehouse Manager')">🏭 Warehouse</div>
+      <div class="role-chip" onclick="selectRole(this,'Pharmacy')">🏥 Pharmacy</div>
+    </div>
+    <div class="input-group">
+      <label class="input-label">EMAIL</label>
+      <input class="inp" type="email" value="admin@expiralink.ai">
+    </div>
+    <div class="input-group">
+      <label class="input-label">PASSWORD</label>
+      <input class="inp" type="password" value="••••••••">
+    </div>
+    <button class="btn-primary" onclick="enterDashboard()">Launch Dashboard →</button>
+    <div style="text-align:center;margin-top:14px;font-size:11px;color:var(--muted);font-family:var(--mono);">JWT SECURED · ROLE-BASED ACCESS · ENCRYPTED</div>
+  </div>
+</div>
+</div>
+ 
+<!-- DASHBOARD APP -->
+<div id="app-screen" style="display:none">
+ 
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+ 
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-text">Expira<span>Link</span></div>
+    <div class="logo-tag">AI PLATFORM v2.0</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-item active" onclick="navigate('dashboard',this)">
+      <span class="nav-icon">📊</span> <span>Dashboard</span>
+    </div>
+    <div class="nav-item" onclick="navigate('inventory',this)">
+      <span class="nav-icon">📦</span> <span>Inventory</span>
+    </div>
+    <div class="nav-item" onclick="navigate('expiry',this)">
+      <span class="nav-icon">⚠️</span> <span>Expiry Risk</span>
+      <span class="nav-badge">8</span>
+    </div>
+    <div class="nav-item" onclick="navigate('redistribution',this)">
+      <span class="nav-icon">🔀</span> <span>Redistribution</span>
+      <span class="nav-badge">5</span>
+    </div>
+    <div class="nav-item" onclick="navigate('forecasting',this)">
+      <span class="nav-icon">📈</span> <span>Forecasting</span>
+    </div>
+    <div class="nav-item" onclick="navigate('map',this)">
+      <span class="nav-icon">🗺️</span> <span>Live Map</span>
+    </div>
+    <div class="nav-item" onclick="navigate('chatbot',this)">
+      <span class="nav-icon">🤖</span> <span>AI Assistant</span>
+    </div>
+    <div class="nav-item" onclick="navigate('sustainability',this)">
+      <span class="nav-icon">🌿</span> <span>Sustainability</span>
+    </div>
+    <div class="nav-item" onclick="navigate('notifications',this)">
+      <span class="nav-icon">🔔</span> <span>Alerts</span>
+      <span class="nav-badge">12</span>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-pill">
+      <div class="avatar">AD</div>
+      <div class="user-info">
+        <div class="user-name">Admin User</div>
+        <div class="user-role">SUPER ADMIN</div>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="page-title-text">Live Dashboard</div>
+      <div class="page-sub" id="page-sub-text">REAL-TIME SUPPLY CHAIN INTELLIGENCE</div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-pill"><div class="status-dot"></div> System Live</div>
+      <div class="alert-bell" onclick="navigate('notifications',null)">🔔<div class="bell-dot"></div></div>
+    </div>
+  </div>
+ 
+  <!-- ═══ DASHBOARD ═══ -->
+  <div class="page active" id="page-dashboard">
+    <div class="kpi-grid">
+      <div class="kpi-card cyan">
+        <div class="kpi-label">Total Inventory</div>
+        <div class="kpi-value" id="kpi1">24,810</div>
+        <div class="kpi-delta">↑ 3.2% vs last week</div>
+        <div class="kpi-bg-icon">📦</div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-label">Near Expiry (7d)</div>
+        <div class="kpi-value" id="kpi2">847</div>
+        <div class="kpi-delta neg">↑ 12 new today</div>
+        <div class="kpi-bg-icon">⏰</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Waste Reduced</div>
+        <div class="kpi-value" id="kpi3">68%</div>
+        <div class="kpi-delta">↑ 5.1% this month</div>
+        <div class="kpi-bg-icon">♻️</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Transfers Done</div>
+        <div class="kpi-value" id="kpi4">1,204</div>
+        <div class="kpi-delta">↑ 23 this week</div>
+        <div class="kpi-bg-icon">🔀</div>
+      </div>
+    </div>
+ 
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><div class="dot dot-cyan"></div> Category Distribution</div>
+          <div class="panel-action" onclick="navigate('inventory',null)">View All</div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-cat" height="200"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><div class="dot dot-amber"></div> Monthly Waste Trend</div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-trend" height="200"></canvas></div>
+      </div>
+    </div>
+ 
+    <div class="grid-65-35">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><div class="dot dot-red"></div> Critical Expiry Alerts</div>
+          <div class="panel-action" onclick="navigate('expiry',null)">View Predictions →</div>
+        </div>
+        <table class="inv-table">
+          <thead><tr>
+            <th>Product</th><th>Location</th><th>Days Left</th><th>Risk</th><th>Action</th>
+          </tr></thead>
+          <tbody id="critical-tbody"></tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><div class="dot dot-green"></div> AI Insights</div>
+        </div>
+        <div class="insight-list" id="insight-list"></div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ═══ INVENTORY ═══ -->
+  <div class="page" id="page-inventory">
+    <div class="search-row">
+      <input class="search-box" placeholder="🔍  Search products, batches, suppliers..." oninput="filterInventory(this.value)">
+      <select class="filter-btn" onchange="filterCategory(this.value)">
+        <option value="">All Categories</option>
+        <option>Medicine</option>
+        <option>Food</option>
+        <option>Vaccine</option>
+        <option>Supplement</option>
+      </select>
+      <select class="filter-btn" onchange="filterRisk(this.value)">
+        <option value="">All Risk Levels</option>
+        <option>Critical</option>
+        <option>High</option>
+        <option>Medium</option>
+        <option>Low</option>
+      </select>
+      <div class="filter-btn" style="cursor:pointer" onclick="showToast('success','CSV Export','Inventory data exported successfully.')">⬇ Export</div>
+      <div class="filter-btn" style="cursor:pointer;color:var(--accent)" onclick="showToast('info','Add Item','Inventory form would open here.')">＋ Add Item</div>
+    </div>
+    <div class="panel" style="padding:0">
+      <table class="inv-table" id="inv-table">
+        <thead><tr>
+          <th>Batch</th><th>Product</th><th>Category</th><th>Qty</th>
+          <th>Expiry</th><th>Location</th><th>Supplier</th><th>Risk Score</th><th>Status</th>
+        </tr></thead>
+        <tbody id="inv-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+ 
+  <!-- ═══ EXPIRY RISK ═══ -->
+  <div class="page" id="page-expiry">
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><div class="dot dot-red"></div> Expiry Risk Score Distribution</div>
+        </div>
+        <canvas id="chart-expiry" height="240"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><div class="dot dot-amber"></div> Top Risk Products</div>
+        </div>
+        <div id="risk-scores" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="dot dot-red"></div> AI Expiry Prediction Engine — All Products</div>
+        <div class="panel-action">Run Prediction Model</div>
+      </div>
+      <table class="inv-table">
+        <thead><tr>
+          <th>Product</th><th>Category</th><th>Days Left</th><th>Waste Probability</th><th>Risk Score</th><th>Urgency</th><th>Recommended Action</th>
+        </tr></thead>
+        <tbody id="expiry-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+ 
+  <!-- ═══ REDISTRIBUTION ═══ -->
+  <div class="page" id="page-redistribution">
+    <div class="panel" style="background:linear-gradient(135deg,rgba(0,212,255,0.05),rgba(124,58,237,0.05));border-color:rgba(0,212,255,0.2)">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div style="font-size:32px">🧠</div>
+        <div>
+          <div style="font-size:15px;font-weight:600;margin-bottom:4px">AI Redistribution Engine — Active</div>
+          <div style="font-size:12px;color:var(--muted)">Priority Score = Demand × ExpiryRisk × DistanceFactor · <span style="color:var(--accent3)">5 recommendations generated</span></div>
+        </div>
+        <div class="panel-action" style="margin-left:auto" onclick="showToast('success','Optimization','All routes optimized successfully.')">Re-optimize Routes</div>
+      </div>
+    </div>
+    <div class="redisc" id="redist-cards"></div>
+  </div>
+ 
+  <!-- ═══ FORECASTING ═══ -->
+  <div class="page" id="page-forecasting">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="dot dot-cyan"></div> Demand Forecast — Next 30 Days (Random Forest + Linear Regression)</div>
+      </div>
+      <canvas id="chart-forecast" height="240"></canvas>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><div class="dot dot-purple"></div> Shortage Prediction</div>
+        </div>
+        <canvas id="chart-shortage" height="220"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><div class="dot dot-amber"></div> Seasonal Demand Spikes</div>
+        </div>
+        <canvas id="chart-seasonal" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ═══ MAP ═══ -->
+  <div class="page" id="page-map">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="dot dot-cyan"></div> Live Redistribution Map — India</div>
+        <div style="display:flex;gap:12px;font-size:12px;color:var(--muted)">
+          <span>🟢 Low Risk</span> <span>🟡 Medium</span> <span>🔴 Critical</span> <span>🔵 Transfer</span>
+        </div>
+      </div>
+      <div id="map"></div>
+    </div>
+  </div>
+ 
+  <!-- ═══ CHATBOT ═══ -->
+  <div class="page" id="page-chatbot">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="dot dot-cyan"></div> ExpiraLink AI Assistant</div>
+        <div style="font-size:12px;color:var(--muted);font-family:var(--mono)">POWERED BY CLAUDE API</div>
+      </div>
+      <div class="chip-row">
+        <div class="chip" onclick="sendChip(this)">Which products expire next week?</div>
+        <div class="chip" onclick="sendChip(this)">Which region has highest demand?</div>
+        <div class="chip" onclick="sendChip(this)">Which warehouse is overloaded?</div>
+        <div class="chip" onclick="sendChip(this)">How much waste was prevented this month?</div>
+        <div class="chip" onclick="sendChip(this)">Urgent redistribution needed?</div>
+      </div>
+      <div class="chat-container">
+        <div class="chat-messages" id="chat-messages"></div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="chat-in" placeholder="Ask about inventory, expiry, redistribution..." onkeydown="if(event.key==='Enter')sendMsg()">
+          <button class="chat-send" onclick="sendMsg()">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ═══ SUSTAINABILITY ═══ -->
+  <div class="page" id="page-sustainability">
+    <div class="sustain-grid">
+      <div class="sustain-card">
+        <div class="sustain-icon">♻️</div>
+        <div class="sustain-value">48.2<span style="font-size:16px">t</span></div>
+        <div class="sustain-label">FOOD WASTE PREVENTED</div>
+        <div class="sustain-sub">This month</div>
+      </div>
+      <div class="sustain-card">
+        <div class="sustain-icon">🌍</div>
+        <div class="sustain-value">127<span style="font-size:16px">kg</span></div>
+        <div class="sustain-label">CO₂ EMISSIONS SAVED</div>
+        <div class="sustain-sub">Equivalent to 520 trees</div>
+      </div>
+      <div class="sustain-card">
+        <div class="sustain-icon">💰</div>
+        <div class="sustain-value">₹42L</div>
+        <div class="sustain-label">MONEY SAVED</div>
+        <div class="sustain-sub">Across 34 facilities</div>
+      </div>
+      <div class="sustain-card">
+        <div class="sustain-icon">❤️</div>
+        <div class="sustain-value">3,200</div>
+        <div class="sustain-label">LIVES IMPACTED</div>
+        <div class="sustain-sub">Medicine redistribution</div>
+      </div>
+      <div class="sustain-card">
+        <div class="sustain-icon">🏆</div>
+        <div class="sustain-value">94/100</div>
+        <div class="sustain-label">SUSTAINABILITY SCORE</div>
+        <div class="sustain-sub">+6 pts this quarter</div>
+      </div>
+      <div class="sustain-card">
+        <div class="sustain-icon">🤝</div>
+        <div class="sustain-value">156</div>
+        <div class="sustain-label">PARTNER FACILITIES</div>
+        <div class="sustain-sub">Hospitals, pharmacies, stores</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="dot dot-green"></div> Sustainability Trend (12 months)</div>
+      </div>
+      <canvas id="chart-sustain" height="220"></canvas>
+    </div>
+  </div>
+ 
+  <!-- ═══ NOTIFICATIONS ═══ -->
+  <div class="page" id="page-notifications">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="dot dot-red"></div> Alerts &amp; Notifications</div>
+        <div class="panel-action" onclick="markAllRead()">Mark All Read</div>
+      </div>
+      <div class="notif-list" id="notif-list"></div>
+    </div>
+  </div>
+ 
+</div><!-- /main -->
+</div><!-- /app -->
+ 
+<script>
+// ── DATA ──────────────────────────────────────────────────
+const inventory = [
+  {batch:'BT-001',name:'Amoxicillin 500mg',cat:'Medicine',qty:1200,expiry:'2025-07-05',loc:'NIMHANS Bangalore',supplier:'PharmaCo India',risk:94},
+  {batch:'BT-002',name:'Paracetamol 650mg',cat:'Medicine',qty:4500,expiry:'2025-07-12',loc:'Apollo Chennai',supplier:'Sun Pharma',risk:82},
+  {batch:'BT-003',name:'Insulin Vials',cat:'Medicine',qty:320,expiry:'2025-07-08',loc:'AIIMS Delhi',supplier:'Novo Nordisk',risk:97},
+  {batch:'BT-004',name:'Wheat Flour (50kg)',cat:'Food',qty:860,expiry:'2025-07-20',loc:'FCI Mumbai Warehouse',supplier:'Aashirvaad',risk:61},
+  {batch:'BT-005',name:'Polio Vaccine',cat:'Vaccine',qty:1800,expiry:'2025-07-03',loc:'State PHC Kerala',supplier:'Serum Institute',risk:99},
+  {batch:'BT-006',name:'Vitamin D3 Caps',cat:'Supplement',qty:3200,expiry:'2025-08-15',loc:'MedPlus Hyderabad',supplier:'Himalaya',risk:34},
+  {batch:'BT-007',name:'Baby Formula',cat:'Food',qty:540,expiry:'2025-07-18',loc:'District Hospital Pune',supplier:'Nestle',risk:72},
+  {batch:'BT-008',name:'Metformin 500mg',cat:'Medicine',qty:2100,expiry:'2025-09-10',loc:'PHC Rajasthan',supplier:'Cipla',risk:28},
+  {batch:'BT-009',name:'Rice Stock (100kg)',cat:'Food',qty:12000,expiry:'2025-10-01',loc:'FCI Delhi',supplier:'India Grains',risk:18},
+  {batch:'BT-010',name:'Azithromycin 250mg',cat:'Medicine',qty:680,expiry:'2025-07-14',loc:'KEM Hospital Mumbai',supplier:'Zydus',risk:88},
+];
+ 
+const redistData = [
+  {src:'NIMHANS Bangalore',dst:'PHC Rajasthan',product:'Amoxicillin 500mg',qty:400,urgency:'CRITICAL',dist:'2,140 km',prevented:'₹2.4L waste',priority:94,days:5,urgent:true},
+  {src:'FCI Mumbai',dst:'FCI Gujarat Deficit',product:'Wheat Flour (50kg)',qty:200,urgency:'HIGH',dist:'540 km',prevented:'₹80K waste',priority:71,days:12,urgent:false},
+  {src:'Apollo Chennai',dst:'Rural PHC Tamil Nadu',product:'Paracetamol 650mg',qty:1500,urgency:'HIGH',dist:'320 km',prevented:'₹1.1L waste',priority:78,days:9,urgent:false},
+  {src:'State PHC Kerala',dst:'Karnataka Rural PHC',product:'Polio Vaccine',qty:600,urgency:'CRITICAL',dist:'280 km',prevented:'₹4.2L waste',priority:99,days:3,urgent:true},
+  {src:'District Hospital Pune',dst:'NGO Food Bank Mumbai',product:'Baby Formula',qty:180,urgency:'MEDIUM',dist:'160 km',prevented:'₹60K waste',priority:58,days:15,urgent:false},
+];
+ 
+const notifications = [
+  {type:'🔴',title:'Polio Vaccine Critical Expiry',desc:'600 vials at Kerala PHC expire in 3 days. Immediate transfer to Karnataka PHC recommended.',time:'2 min ago',cls:'urgent unread'},
+  {type:'🟠',title:'Insulin Stock — Transfer Required',desc:'AIIMS Delhi has surplus 320 vials. PHC Lucknow reports shortage. Auto-recommendation ready.',time:'14 min ago',cls:'unread'},
+  {type:'🔵',title:'Transfer #TRF-1204 Completed',desc:'Amoxicillin batch BT-001 successfully transferred to PHC Rajasthan. 400 units.',time:'1 hr ago',cls:''},
+  {type:'🟡',title:'Demand Spike Predicted',desc:'AI forecasts 38% increase in Paracetamol demand in Rajasthan next week due to seasonal flu.',time:'3 hrs ago',cls:''},
+  {type:'🔴',title:'Baby Formula Near Expiry',desc:'540 units at Pune District Hospital. 15 days remaining. Connect with Mumbai NGO food bank.',time:'5 hrs ago',cls:'unread'},
+  {type:'🟢',title:'Sustainability Score Updated',desc:'Monthly waste reduction improved to 68%. Carbon savings: 127kg CO₂ this period.',time:'6 hrs ago',cls:''},
+  {type:'🔴',title:'Amoxicillin Low Days Remaining',desc:'NIMHANS Bangalore batch BT-001 — 5 days left. 1200 units at risk.',time:'8 hrs ago',cls:'unread'},
+  {type:'🟣',title:'New Warehouse Connected',desc:'Fortis Noida joined the network. Capacity: 8,000 units. Ready to receive transfers.',time:'1 day ago',cls:''},
+];
+ 
+const insights = [
+  {icon:'🤖', html:'<b>AI Alert:</b> Polio Vaccine at Kerala PHC will expire in <b>3 days</b>. <b>99% waste probability</b>. Transfer to Karnataka PHC recommended immediately.'},
+  {icon:'📈', html:'<b>Demand Spike:</b> Rajasthan shows <b>+38%</b> medicine demand next week. Pre-positioning stock advised from Delhi FCI.'},
+  {icon:'💰', html:'Redistribution Engine saved <b>₹42L</b> this month across 34 facilities. ROI: <b>8.4×</b> platform cost.'},
+  {icon:'🌿', html:'Sustainability: <b>48.2 tonnes</b> of food waste prevented this month — equivalent to feeding <b>3,200 families</b> for one week.'},
+];
+ 
+const criticalRows = [
+  {name:'Polio Vaccine',loc:'Kerala PHC',days:3,risk:99},
+  {name:'Insulin Vials',loc:'AIIMS Delhi',days:5,risk:97},
+  {name:'Amoxicillin 500mg',loc:'NIMHANS Bangalore',days:5,risk:94},
+  {name:'Azithromycin 250mg',loc:'KEM Mumbai',days:9,risk:88},
+  {name:'Paracetamol 650mg',loc:'Apollo Chennai',days:12,risk:82},
+];
+ 
+// ── LANDING ANIMATIONS ──
+function animateCounter(id, target, suffix='') {
+  let start = 0, duration = 1800;
+  const el = document.getElementById(id);
+  const step = target / (duration / 16);
+  const timer = setInterval(() => {
+    start = Math.min(start + step, target);
+    el.textContent = Math.floor(start).toLocaleString() + suffix;
+    if (start >= target) clearInterval(timer);
+  }, 16);
+}
+animateCounter('hs1', 48);
+animateCounter('hs2', 156);
+animateCounter('hs3', 68, '%');
+ 
+let selectedRole = 'Admin';
+function selectRole(el, role) {
+  document.querySelectorAll('.role-chip').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  selectedRole = role;
+}
+ 
+function enterDashboard() {
+  document.getElementById('landing-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+  initDashboard();
+  setTimeout(() => showToast('success', 'Welcome back!', `Logged in as ${selectedRole} · System nominal`), 800);
+  setTimeout(() => showToast('danger', 'Critical Alert', 'Polio Vaccine at Kerala PHC expires in 3 days!'), 2500);
+}
+ 
+// ── NAVIGATION ──
+const pageTitles = {
+  dashboard: ['Live Dashboard', 'REAL-TIME SUPPLY CHAIN INTELLIGENCE'],
+  inventory: ['Inventory Management', 'SMART INVENTORY · CSV · FILTERS'],
+  expiry: ['Expiry Risk Prediction', 'ML CLASSIFICATION · REGRESSION MODEL'],
+  redistribution: ['AI Redistribution Engine', 'PRIORITY = DEMAND × EXPIRY × DISTANCE'],
+  forecasting: ['Demand Forecasting', 'RANDOM FOREST · LINEAR REGRESSION · TIME SERIES'],
+  map: ['Live Redistribution Map', 'LEAFLET.JS · REAL-TIME ROUTES'],
+  chatbot: ['AI Assistant', 'NATURAL LANGUAGE · SUPPLY CHAIN Q&A'],
+  sustainability: ['Sustainability Analytics', 'WASTE · CARBON · IMPACT METRICS'],
+  notifications: ['Alerts & Notifications', '12 UNREAD · REAL-TIME SYSTEM ALERTS'],
+};
+const chartInits = {};
+ 
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if (el) el.classList.add('active');
+  const [title, sub] = pageTitles[page];
+  document.getElementById('page-title-text').textContent = title;
+  document.getElementById('page-sub-text').textContent = sub;
+  if (!chartInits[page]) { chartInits[page]=true; initPage(page); }
+}
+ 
+function initPage(page) {
+  if (page === 'inventory') renderInventory(inventory);
+  if (page === 'expiry') initExpiryPage();
+  if (page === 'redistribution') renderRedist();
+  if (page === 'forecasting') initForecasting();
+  if (page === 'map') initMap();
+  if (page === 'chatbot') initChat();
+  if (page === 'sustainability') initSustain();
+  if (page === 'notifications') renderNotifications();
+}
+ 
+// ── DASHBOARD INIT ──
+function initDashboard() {
+  renderCritical();
+  renderInsights();
+  initCatChart();
+  initTrendChart();
+}
+ 
+function renderCritical() {
+  const tb = document.getElementById('critical-tbody');
+  tb.innerHTML = criticalRows.map(r => `
+    <tr>
+      <td style="font-weight:500">${r.name}</td>
+      <td style="color:var(--muted);font-size:12px">${r.loc}</td>
+      <td><span class="${r.days<=5?'badge badge-red':r.days<=10?'badge badge-amber':'badge badge-green'}">${r.days}d</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="risk-bar"><div class="risk-fill" style="width:${r.risk}%;background:${r.risk>85?'var(--danger)':r.risk>60?'var(--warn)':'var(--accent3)'}"></div></div>
+          <span style="font-size:12px;font-family:var(--mono)">${r.risk}%</span>
+        </div>
+      </td>
+      <td><div class="panel-action" style="font-size:11px;padding:4px 10px" onclick="showToast('info','Transfer Initiated','Route optimization started for ${r.name}')">Transfer →</div></td>
+    </tr>`).join('');
+}
+ 
+function renderInsights() {
+  document.getElementById('insight-list').innerHTML = insights.map(i => `
+    <div class="insight-item">
+      <div class="insight-icon">${i.icon}</div>
+      <div class="insight-text">${i.html}</div>
+    </div>`).join('');
+}
+ 
+function initCatChart() {
+  const ctx = document.getElementById('chart-cat').getContext('2d');
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Medicine','Food','Vaccine','Supplement'],
+      datasets: [{ data: [12400,7600,2800,2010],
+        backgroundColor: ['rgba(0,212,255,0.7)','rgba(124,58,237,0.7)','rgba(16,185,129,0.7)','rgba(245,158,11,0.7)'],
+        borderColor: ['rgba(0,212,255,1)','rgba(124,58,237,1)','rgba(16,185,129,1)','rgba(245,158,11,1)'],
+        borderWidth: 1, hoverOffset: 6 }]
+    },
+    options: { responsive:true, plugins: { legend: { position:'bottom', labels: { color:'#94a3b8', font: { size:12 }, padding:16 } } }, cutout:'65%' }
+  });
+}
+ 
+function initTrendChart() {
+  const ctx = document.getElementById('chart-trend').getContext('2d');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun'];
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label:'Waste', data:[380,320,290,240,200,160], backgroundColor:'rgba(239,68,68,0.5)', borderColor:'rgba(239,68,68,0.8)', borderWidth:1, borderRadius:4 },
+        { label:'Prevented', data:[120,180,230,310,360,420], backgroundColor:'rgba(16,185,129,0.5)', borderColor:'rgba(16,185,129,0.8)', borderWidth:1, borderRadius:4 }
+      ]
+    },
+    options: { responsive:true, scales: { x: { ticks: { color:'#64748b' }, grid: { color:'rgba(99,179,255,0.05)' } }, y: { ticks: { color:'#64748b' }, grid: { color:'rgba(99,179,255,0.05)' } } }, plugins: { legend: { labels: { color:'#94a3b8', font:{size:12} } } } }
+  });
+}
+ 
+// ── INVENTORY ──
+let filteredInv = [...inventory];
+function renderInventory(data) {
+  const risk2badge = r => r>85?'badge-red':r>60?'badge-amber':r>30?'badge-green':'badge-cyan';
+  const risk2label = r => r>85?'Critical':r>60?'High':r>30?'Medium':'Low';
+  document.getElementById('inv-tbody').innerHTML = data.map(r => {
+    const exp = new Date(r.expiry), now = new Date(), days = Math.ceil((exp-now)/86400000);
+    return `<tr>
+      <td><span style="font-family:var(--mono);font-size:12px;color:var(--muted)">${r.batch}</span></td>
+      <td style="font-weight:500">${r.name}</td>
+      <td><span class="badge badge-purple">${r.cat}</span></td>
+      <td style="font-family:var(--mono)">${r.qty.toLocaleString()}</td>
+      <td><span class="${days<=7?'badge badge-red':days<=14?'badge badge-amber':'badge badge-green'}">${r.expiry}</span></td>
+      <td style="font-size:12px;color:var(--muted)">${r.loc}</td>
+      <td style="font-size:12px;color:var(--muted)">${r.supplier}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="risk-bar" style="width:60px"><div class="risk-fill" style="width:${r.risk}%;background:${r.risk>85?'var(--danger)':r.risk>60?'var(--warn)':'var(--accent3)'}"></div></div>
+          <span style="font-size:11px;font-family:var(--mono)">${r.risk}</span>
+        </div>
+      </td>
+      <td><span class="badge ${risk2badge(r.risk)}">${risk2label(r.risk)}</span></td>
+    </tr>`;
+  }).join('');
+}
+function filterInventory(q) {
+  const f = inventory.filter(r => JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
+  renderInventory(f);
+}
+function filterCategory(cat) {
+  renderInventory(cat ? inventory.filter(r => r.cat===cat) : inventory);
+}
+function filterRisk(level) {
+  const map = {Critical:86,High:61,Medium:31,Low:0};
+  const max = {Critical:100,High:85,Medium:60,Low:30};
+  renderInventory(level ? inventory.filter(r => r.risk>=map[level]&&r.risk<=(max[level]||100)) : inventory);
+}
+ 
+// ── EXPIRY PAGE ──
+function initExpiryPage() {
+  const ctx = document.getElementById('chart-expiry').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['0-7 days','8-14 days','15-30 days','31-60 days','60+ days'],
+      datasets: [{ label:'Products', data:[8,14,23,41,67],
+        backgroundColor: ['rgba(239,68,68,0.7)','rgba(249,115,22,0.7)','rgba(245,158,11,0.7)','rgba(16,185,129,0.6)','rgba(0,212,255,0.6)'],
+        borderRadius:6, borderWidth:0 }]
+    },
+    options: { responsive:true, scales: { x:{ticks:{color:'#64748b'},grid:{display:false}}, y:{ticks:{color:'#64748b'},grid:{color:'rgba(99,179,255,0.05)'}} }, plugins:{legend:{display:false}} }
+  });
+ 
+  const scores = inventory.sort((a,b)=>b.risk-a.risk).slice(0,5);
+  document.getElementById('risk-scores').innerHTML = scores.map(r => `
+    <div class="score-meter">
+      <div class="score-circle" style="border-color:${r.risk>85?'var(--danger)':r.risk>60?'var(--warn)':'var(--accent3)'};color:${r.risk>85?'var(--danger)':r.risk>60?'var(--warn)':'var(--accent3)'}">${r.risk}</div>
+      <div class="score-info">
+        <div class="score-name">${r.name}</div>
+        <div class="score-desc">${r.loc} · ${r.cat}</div>
+      </div>
+    </div>`).join('');
+ 
+  const tb = document.getElementById('expiry-tbody');
+  tb.innerHTML = inventory.sort((a,b)=>b.risk-a.risk).map(r => {
+    const exp = new Date(r.expiry), days = Math.ceil((exp-new Date())/86400000);
+    const action = r.risk>85?'🚨 Immediate Transfer':r.risk>60?'⚠️ Schedule Transfer':'📋 Monitor';
+    return `<tr>
+      <td style="font-weight:500">${r.name}</td>
+      <td><span class="badge badge-purple">${r.cat}</span></td>
+      <td><span class="${days<=7?'badge badge-red':days<=14?'badge badge-amber':'badge badge-green'}">${days}d</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="risk-bar" style="width:80px"><div class="risk-fill" style="width:${r.risk}%;background:${r.risk>85?'var(--danger)':r.risk>60?'var(--warn)':'var(--accent3)'}"></div></div>
+          <span style="font-family:var(--mono);font-size:12px">${r.risk}%</span>
+        </div>
+      </td>
+      <td style="font-family:var(--mono);font-size:12px">${r.risk}</td>
+      <td><span class="badge ${r.risk>85?'badge-red':r.risk>60?'badge-amber':'badge-green'}">${r.risk>85?'CRITICAL':r.risk>60?'HIGH':'MEDIUM'}</span></td>
+      <td style="font-size:12px">${action}</td>
+    </tr>`;
+  }).join('');
+}
+ 
+// ── REDISTRIBUTION ──
+function renderRedist() {
+  const colors = [99,71,78,58];
+  document.getElementById('redist-cards').innerHTML = redistData.map((r,i) => `
+    <div class="redist-card ${r.urgent?'urgent':''}" onclick="showToast('info','Transfer #TRF-${1200+i}','Initiating route for ${r.product}...')">
+      <div class="r-route">
+        <div style="flex:1">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:2px">SOURCE</div>
+          <div>${r.src}</div>
+        </div>
+        <div class="r-arrow">→</div>
+        <div style="flex:1">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:2px">DESTINATION</div>
+          <div>${r.dst}</div>
+        </div>
+        <div class="priority-ring" style="border-color:${r.priority>85?'var(--danger)':r.priority>70?'var(--warn)':'var(--accent)'};color:${r.priority>85?'var(--danger)':r.priority>70?'var(--warn)':'var(--accent)'}">${r.priority}</div>
+      </div>
+      <div class="r-product">📦 ${r.product} · Qty: ${r.qty.toLocaleString()} units</div>
+      <div class="r-meta">
+        <div class="r-tag">Urgency: <b><span style="color:${r.urgent?'var(--danger)':'var(--accent4)'}">${r.urgency}</span></b></div>
+        <div class="r-tag">Distance: <b>${r.dist}</b></div>
+        <div class="r-tag">Saved: <b style="color:var(--accent3)">${r.prevented}</b></div>
+        <div class="r-tag">Expires: <b>${r.days}d</b></div>
+      </div>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end">
+        <div class="panel-action" style="font-size:11px;padding:4px 12px">Approve Transfer →</div>
+      </div>
+    </div>`).join('');
+}
+ 
+// ── FORECASTING ──
+function initForecasting() {
+  const days = Array.from({length:30},(_,i)=>`Jun ${i+3}`);
+  const actual = [420,430,410,445,460,480,500,510,490,520,540,560,580,550,560,580,600,620,640,610,630,650,680,660,640,700,720,740,710,730];
+  const predicted = actual.map((v,i)=>i<15?null:v+Math.floor(Math.random()*40-10));
+  new Chart(document.getElementById('chart-forecast').getContext('2d'), {
+    type:'line',
+    data:{ labels:days, datasets:[
+      {label:'Historical Demand',data:actual.slice(0,15).concat(Array(15).fill(null)),borderColor:'rgba(0,212,255,0.8)',backgroundColor:'rgba(0,212,255,0.1)',fill:true,tension:0.4,pointRadius:0},
+      {label:'AI Forecast',data:Array(15).fill(null).concat(predicted.slice(15)),borderColor:'rgba(124,58,237,0.8)',backgroundColor:'rgba(124,58,237,0.1)',fill:true,tension:0.4,borderDash:[5,5],pointRadius:0}
+    ]},
+    options:{responsive:true,scales:{x:{ticks:{color:'#64748b',maxTicksLimit:8},grid:{color:'rgba(99,179,255,0.05)'}},y:{ticks:{color:'#64748b'},grid:{color:'rgba(99,179,255,0.05)'}}},plugins:{legend:{labels:{color:'#94a3b8'}}}}
+  });
+  new Chart(document.getElementById('chart-shortage').getContext('2d'), {
+    type:'radar',
+    data:{
+      labels:['Delhi','Mumbai','Chennai','Bangalore','Kolkata','Hyderabad'],
+      datasets:[
+        {label:'Medicine Shortage Risk',data:[65,42,78,55,80,48],borderColor:'rgba(239,68,68,0.8)',backgroundColor:'rgba(239,68,68,0.1)',pointBackgroundColor:'var(--danger)'},
+        {label:'Food Shortage Risk',data:[45,30,55,38,72,52],borderColor:'rgba(245,158,11,0.8)',backgroundColor:'rgba(245,158,11,0.1)',pointBackgroundColor:'var(--accent4)'}
+      ]
+    },
+    options:{responsive:true,scales:{r:{ticks:{color:'#64748b',backdropColor:'transparent'},grid:{color:'rgba(99,179,255,0.1)'},pointLabels:{color:'#94a3b8'}}},plugins:{legend:{labels:{color:'#94a3b8'}}}}
+  });
+  new Chart(document.getElementById('chart-seasonal').getContext('2d'), {
+    type:'line',
+    data:{
+      labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+      datasets:[{label:'Seasonal Demand Index',data:[100,95,110,130,120,140,160,155,130,125,140,160],borderColor:'rgba(245,158,11,0.8)',backgroundColor:'rgba(245,158,11,0.08)',fill:true,tension:0.4,pointBackgroundColor:'var(--accent4)',pointRadius:4}]
+    },
+    options:{responsive:true,scales:{x:{ticks:{color:'#64748b'},grid:{display:false}},y:{ticks:{color:'#64748b'},grid:{color:'rgba(99,179,255,0.05)'}}},plugins:{legend:{labels:{color:'#94a3b8'}}}}
+  });
+}
+ 
+// ── MAP ──
+function initMap() {
+  const map = L.map('map', { center: [20.5937,78.9629], zoom:5 });
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© CartoDB'}).addTo(map);
+ 
+  const locs = [
+    {lat:12.9716,lng:77.5946,name:'NIMHANS Bangalore',risk:'critical',qty:1200,product:'Amoxicillin'},
+    {lat:13.0827,lng:80.2707,name:'Apollo Chennai',risk:'high',qty:4500,product:'Paracetamol'},
+    {lat:28.6139,lng:77.2090,name:'AIIMS Delhi',risk:'critical',qty:320,product:'Insulin Vials'},
+    {lat:19.0760,lng:72.8777,name:'KEM Hospital Mumbai',risk:'high',qty:680,product:'Azithromycin'},
+    {lat:8.5241,lng:76.9366,name:'State PHC Kerala',risk:'critical',qty:1800,product:'Polio Vaccine'},
+    {lat:17.3850,lng:78.4867,name:'MedPlus Hyderabad',risk:'low',qty:3200,product:'Vitamin D3'},
+    {lat:26.9124,lng:75.7873,name:'PHC Rajasthan',risk:'medium',qty:2100,product:'Metformin'},
+    {lat:18.5204,lng:73.8567,name:'District Hospital Pune',risk:'medium',qty:540,product:'Baby Formula'},
+    {lat:22.5726,lng:88.3639,name:'SSKM Kolkata',risk:'low',qty:800,product:'General Meds'},
+    {lat:26.8467,lng:80.9462,name:'KGMU Lucknow',risk:'high',qty:420,product:'Antibiotics'},
+  ];
+  const riskColor = {critical:'#ef4444',high:'#f97316',medium:'#f59e0b',low:'#10b981'};
+  locs.forEach(loc => {
+    const marker = L.circleMarker([loc.lat,loc.lng], {
+      radius:10, fillColor:riskColor[loc.risk], color:'#fff', weight:1.5, opacity:0.9, fillOpacity:0.8
+    }).addTo(map);
+    marker.bindPopup(`<div style="font-family:Space Grotesk;font-size:13px;color:#e2e8f0;background:#0c1428;padding:8px;border-radius:8px;min-width:180px">
+      <b>${loc.name}</b><br>
+      <span style="color:#94a3b8;font-size:11px">${loc.product} · ${loc.qty.toLocaleString()} units</span><br>
+      <span style="color:${riskColor[loc.risk]};font-size:11px;text-transform:uppercase">${loc.risk} risk</span>
+    </div>`, { className:'dark-popup' });
+    marker.on('mouseover', function() { this.openPopup(); });
+  });
+  // Draw redistribution routes
+  const routes = [
+    {from:[8.5241,76.9366],to:[13.3379,77.1173],color:'#ef4444'},
+    {from:[12.9716,77.5946],to:[26.9124,75.7873],color:'#f97316'},
+    {from:[19.0760,72.8777],to:[13.0827,80.2707],color:'#00d4ff'},
+    {from:[18.5204,73.8567],to:[19.0760,72.8777],color:'#f59e0b'},
+  ];
+  routes.forEach(r => {
+    L.polyline([r.from,r.to], { color:r.color, weight:2, opacity:0.6, dashArray:'8,6' }).addTo(map);
+  });
+}
+ 
+// ── CHATBOT ──
+const botResponses = {
+  'expire next week': '🔴 <b>8 products</b> expire within 7 days:<br>• Polio Vaccine (Kerala PHC) — <b>3 days</b> — CRITICAL<br>• Insulin Vials (AIIMS Delhi) — <b>5 days</b><br>• Amoxicillin 500mg (NIMHANS) — <b>5 days</b><br>Transfer recommendations already generated.',
+  'highest demand': '📈 <b>Rajasthan</b> shows highest demand spike (+38%) for Paracetamol and Amoxicillin due to seasonal flu. <b>Delhi</b> is second for Insulin (diabetic surge). Redistribution pipeline is active.',
+  'urgent redistribution': '🚨 <b>2 CRITICAL routes pending approval:</b><br>1. Kerala PHC → Karnataka PHC (Polio Vaccine, 600 units, Priority: 99)<br>2. NIMHANS → PHC Rajasthan (Amoxicillin, 400 units, Priority: 94)<br>Click "Approve" in the Redistribution tab.',
+  'waste prevented': '♻️ This month, <b>₹42 lakhs</b> in waste was prevented across 34 facilities. <b>48.2 tonnes</b> of food & medicine saved. Carbon offset: <b>127 kg CO₂</b>. Sustainability Score: <b>94/100</b>.',
+  'overloaded': '🏭 <b>Apollo Chennai</b> is most overloaded with 4,500 units of near-expiry Paracetamol. Transfer of 1,500 units to Rural Tamil Nadu PHCs is recommended. Transfer urgency: HIGH.',
+  default: '🤖 I can help with expiry alerts, demand forecasts, redistribution recommendations, and sustainability metrics. Try: "Which products expire next week?" or "Show urgent redistribution."'
+};
+ 
+function initChat() {
+  const msgs = document.getElementById('chat-messages');
+  msgs.innerHTML = '';
+  addBotMsg("👋 Hello! I'm the ExpiraLink AI Assistant. I monitor <b>10 facilities</b>, <b>24,810 inventory items</b>, and have <b>5 active redistribution recommendations</b>. How can I help?");
+}
+ 
+function addBotMsg(html) {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.innerHTML = `<div class="msg-avatar bot-av">🤖</div><div class="msg-bubble">${html}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+function addUserMsg(text) {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.innerHTML = `<div class="msg-avatar user-av">👤</div><div class="msg-bubble">${text}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+function addTyping() {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg bot'; div.id = 'typing-indicator';
+  div.innerHTML = `<div class="msg-avatar bot-av">🤖</div><div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+ 
+function sendMsg() {
+  const inp = document.getElementById('chat-in');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  addUserMsg(text);
+  addTyping();
+  setTimeout(() => {
+    document.getElementById('typing-indicator')?.remove();
+    const key = Object.keys(botResponses).find(k => text.toLowerCase().includes(k));
+    addBotMsg(botResponses[key] || botResponses.default);
+  }, 1200);
+}
+function sendChip(el) {
+  document.getElementById('chat-in').value = el.textContent;
+  sendMsg();
+}
+ 
+// ── SUSTAINABILITY ──
+function initSustain() {
+  new Chart(document.getElementById('chart-sustain').getContext('2d'), {
+    type:'line',
+    data:{
+      labels:['Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May'],
+      datasets:[
+        {label:'Waste Prevented (tonnes)',data:[18,22,28,31,35,38,40,42,44,46,47,48],borderColor:'rgba(16,185,129,0.8)',backgroundColor:'rgba(16,185,129,0.08)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'var(--accent3)'},
+        {label:'CO₂ Saved (kg)',data:[45,58,72,80,90,98,105,110,114,118,122,127],borderColor:'rgba(0,212,255,0.6)',backgroundColor:'rgba(0,212,255,0.05)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'var(--accent)'}
+      ]
+    },
+    options:{responsive:true,scales:{x:{ticks:{color:'#64748b'},grid:{display:false}},y:{ticks:{color:'#64748b'},grid:{color:'rgba(99,179,255,0.05)'}}},plugins:{legend:{labels:{color:'#94a3b8'}}}}
+  });
+}
+ 
+// ── NOTIFICATIONS ──
+function renderNotifications() {
+  document.getElementById('notif-list').innerHTML = notifications.map(n => `
+    <div class="notif-item ${n.cls}" onclick="this.classList.remove('unread')">
+      <div class="notif-type">${n.type}</div>
+      <div class="notif-content">
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-desc">${n.desc}</div>
+      </div>
+      <div class="notif-time">${n.time}</div>
+    </div>`).join('');
+}
+function markAllRead() {
+  document.querySelectorAll('.notif-item').forEach(n => n.classList.remove('unread','urgent'));
+  showToast('success','All Clear','All notifications marked as read.');
+}
+ 
+// ── TOAST ──
+function showToast(type, title, msg) {
+  const tc = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  const icon = type==='danger'?'🔴':type==='success'?'✅':'🔵';
+  t.className = `toast ${type}`;
+  t.innerHTML = `<div class="toast-icon">${icon}</div><div class="toast-msg"><div class="toast-title">${title}</div><div class="toast-sub">${msg}</div></div>`;
+  tc.appendChild(t);
+  setTimeout(() => t.style.opacity='0', 3500);
+  setTimeout(() => t.remove(), 4000);
+}
+</script>
+</body>
+</html>
